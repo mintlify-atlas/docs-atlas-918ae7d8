@@ -73,6 +73,24 @@ The application is organized into the following layers:
         }
     }
     ```
+    
+    ### BaseAPIController
+    
+    Provides basic health check and testing endpoints.
+    
+    ```java
+    @RestController
+    public class BaseAPIController {
+        @GetMapping("/hello")
+        public String hello(@RequestParam(value = "name", defaultValue = "World") String name) {
+            return String.format("Hello %s!", name);
+        }
+    }
+    ```
+    
+    <Info>
+      The `/hello` endpoint is a simple test endpoint that returns a greeting. It accepts an optional `name` query parameter (defaults to "World").
+    </Info>
   </Tab>
   
   <Tab title="Services">

@@ -18,7 +18,7 @@ Register a new user account and receive a JWT token valid for 30 days.
 </ParamField>
 
 <ParamField body="password" type="string" required>
-  Password for the new account. Must be at least 7 characters long.
+  Password for the new account. Must be at least 6 characters long.
 </ParamField>
 
 ## Response
@@ -47,7 +47,7 @@ eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
   Payload was malformed, or your username or password was invalid. This error can occur for several reasons:
   - Username is too short (less than 2 characters) - `UsernameTooShortException`
   - Username is too long (more than 8 characters) - `UsernameTooLongException`
-  - Password is too short (less than 7 characters) - `PasswordTooShortException`
+  - Password is too short (less than 6 characters) - `PasswordTooShortException`
   - Request body is missing required fields
 </ResponseField>
 
