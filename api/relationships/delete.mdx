@@ -1,0 +1,90 @@
+---
+title: 'Delete relationship'
+description: 'Delete an existing relationship or reject an incoming friend request'
+api: 'DELETE /users/@me/relationships/{userId}'
+---
+
+Deletes an active friendship, cancels an outgoing friend request, or rejects an incoming friend request.
+
+## Path parameters
+
+<ParamField path="userId" type="string" required>
+  The unique identifier (ID) of the user whose relationship you want to delete
+</ParamField>
+
+## Authorization
+
+<ParamField header="Authorization" type="string" required>
+  JWT token for authentication. Must be provided in the format: `Bearer <token>`
+</ParamField>
+
+## Response
+
+Returns a `204 No Content` status code on successful deletion. No response body is returned.
+
+## Error codes
+
+<ResponseField name="400" type="Bad Request">
+  The relationship does not exist.
+  
+  **RelationshipDoesNotExistException**
+  ```json
+  {
+    "message": "You do not currently have an outgoing, incoming, or active relationship with \"username\""
+  }
+  ```
+  You attempted to delete a relationship that doesn't exist.
+</ResponseField>
+
+<ResponseField name="401" type="Unauthorized">
+  Authorization token was not provided or is invalid.
+  
+  ```json
+  {
+    "message": "Unauthorized"
+  }
+  ```
+</ResponseField>
+
+## Example request
+
+<CodeGroup>
+
+```bash cURL
+curl -X DELETE "http://localhost:8080/users/@me/relationships/123e4567-e89b-12d3-a456-426614174000" \
+  -H "Authorization: Bearer your-jwt-token"
+```
+
+```javascript JavaScript
+fetch('http://localhost:8080/users/@me/relationships/123e4567-e89b-12d3-a456-426614174000', {
+  method: 'DELETE',
+  headers: {
+    'Authorization': 'Bearer your-jwt-token'
+  }
+})
+  .then(response => {
+    if (response.status === 204) {
+      console.log('Relationship deleted successfully');
+    }
+  });
+```
+
+</CodeGroup>
+
+## Example response
+
+On success, the endpoint returns a `204 No Content` status with no response body.
+
+## Use cases
+
+### Delete an accepted friendship
+
+Remove a user from your friends list by providing their user ID.
+
+### Cancel an outgoing friend request
+
+Cancel a pending friend request you sent to another user.
+
+### Reject an incoming friend request
+
+Decline a friend request from another user.

@@ -1,0 +1,132 @@
+---
+title: 'List relationships'
+description: 'Get all relationships (active and pending) for the current user'
+api: 'GET /users/@me/relationships'
+---
+
+Retrieves all relationships for the authenticated user, including both accepted friendships and pending friend requests.
+
+## Authorization
+
+<ParamField header="Authorization" type="string" required>
+  JWT token for authentication. Must be provided in the format: `Bearer <token>`
+</ParamField>
+
+## Response
+
+Returns an array of relationship objects.
+
+<ResponseField name="relationships" type="SafeRelationship[]">
+  Array of relationship objects
+  
+  <Expandable title="SafeRelationship">
+    <ResponseField name="requester" type="SafeUser">
+      The user who initiated the friend request
+      
+      <Expandable title="SafeUser">
+        <ResponseField name="id" type="string">
+          Unique identifier of the user
+        </ResponseField>
+        
+        <ResponseField name="username" type="string">
+          Username of the user
+        </ResponseField>
+        
+        <ResponseField name="status" type="integer">
+          Current status of the user (e.g., online, offline)
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="requestee" type="SafeUser">
+      The user who received the friend request
+      
+      <Expandable title="SafeUser">
+        <ResponseField name="id" type="string">
+          Unique identifier of the user
+        </ResponseField>
+        
+        <ResponseField name="username" type="string">
+          Username of the user
+        </ResponseField>
+        
+        <ResponseField name="status" type="integer">
+          Current status of the user (e.g., online, offline)
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Status of the relationship. Can be:
+      - `PENDING` - Friend request is pending
+      - `ACCEPTED` - Friend request has been accepted
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error codes
+
+<ResponseField name="401" type="Unauthorized">
+  Authorization token was not provided or is invalid.
+  
+  ```json
+  {
+    "message": "Unauthorized"
+  }
+  ```
+</ResponseField>
+
+## Example request
+
+<CodeGroup>
+
+```bash cURL
+curl -X GET "http://localhost:8080/users/@me/relationships" \
+  -H "Authorization: Bearer your-jwt-token"
+```
+
+```javascript JavaScript
+fetch('http://localhost:8080/users/@me/relationships', {
+  method: 'GET',
+  headers: {
+    'Authorization': 'Bearer your-jwt-token'
+  }
+})
+  .then(response => response.json())
+  .then(data => console.log(data));
+```
+
+</CodeGroup>
+
+## Example response
+
+```json
+[
+  {
+    "requester": {
+      "id": "123e4567-e89b-12d3-a456-426614174000",
+      "username": "alice",
+      "status": 1
+    },
+    "requestee": {
+      "id": "123e4567-e89b-12d3-a456-426614174001",
+      "username": "bob",
+      "status": 2
+    },
+    "status": "ACCEPTED"
+  },
+  {
+    "requester": {
+      "id": "123e4567-e89b-12d3-a456-426614174002",
+      "username": "charlie",
+      "status": 0
+    },
+    "requestee": {
+      "id": "123e4567-e89b-12d3-a456-426614174001",
+      "username": "bob",
+      "status": 2
+    },
+    "status": "PENDING"
+  }
+]
+```

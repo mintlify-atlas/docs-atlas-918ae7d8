@@ -1,0 +1,150 @@
+---
+title: Introduction
+description: Welcome to the Chat Server API documentation
+---
+
+<div className="relative isolate overflow-hidden bg-gradient-to-b from-[#1e40af] via-[#2563eb] to-[#3b82f6] dark:from-[#0f1117] dark:via-[#1e40af] dark:to-[#2563eb] py-20">
+  <div className="mx-auto max-w-7xl px-6 lg:px-8">
+    <div className="mx-auto max-w-2xl text-center">
+      <h1 className="text-4xl font-bold tracking-tight text-white sm:text-6xl">
+        Chat Server API
+      </h1>
+      <p className="mt-6 text-lg leading-8 text-gray-100">
+        A modern real-time chat application with REST API backend and JavaFX desktop client. Build secure, scalable chat experiences with JWT authentication and WebSocket messaging.
+      </p>
+      <div className="mt-10 flex items-center justify-center gap-x-6 flex-wrap">
+        <a
+          href="/quickstart"
+          className="rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-[#2563eb] shadow-sm hover:bg-gray-100 transition-colors no-underline"
+        >
+          Get started
+        </a>
+        <a
+          href="/api/auth/register"
+          className="rounded-lg border border-white/30 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors no-underline"
+        >
+          Explore API Reference
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-4">Quick start</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Get up and running with the Chat Server API in minutes</p>
+  
+  <Steps>
+    <Step title="Install dependencies">
+      Clone the repository and install Java 25+ and Gradle.
+      
+      ```bash
+      git clone https://github.com/brys0/CompSci330Final.git
+      cd CompSci330Final
+      ```
+    </Step>
+    
+    <Step title="Start the server">
+      Launch the Spring Boot server on your local machine.
+      
+      ```bash
+      cd server
+      ./gradlew bootRun
+      ```
+      
+      The server will start on `http://localhost:8080` with OpenAPI docs at `/swagger-ui.html`.
+    </Step>
+    
+    <Step title="Register a user">
+      Create your first user account via the REST API.
+      
+      ```bash cURL
+      curl -X POST http://localhost:8080/users/register \
+        -H "Content-Type: application/json" \
+        -d '{"username": "alice", "password": "mySecurePass123"}'
+      ```
+      
+      <Accordion title="Response">
+        The server returns a JWT token valid for 30 days:
+        
+        ```
+        eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJhbGljZSIsImlhdCI6MTcwOTU2NzgwMCwiZXhwIjoxNzEyMTU5ODAwfQ...
+        ```
+      </Accordion>
+    </Step>
+    
+    <Step title="Make your first API call">
+      Use the JWT token to authenticate and fetch your user profile.
+      
+      ```bash cURL
+      curl -X GET http://localhost:8080/users/@me \
+        -H "Authorization: YOUR_JWT_TOKEN"
+      ```
+      
+      <Note>
+        All authenticated endpoints require the `Authorization` header with your JWT token.
+      </Note>
+    </Step>
+  </Steps>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-4">Core features</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Everything you need to build a production-ready chat application</p>
+  
+  <CardGroup cols={2}>
+    <Card title="JWT Authentication" icon="shield-halved" href="/concepts/authentication">
+      Secure user authentication with BCrypt password hashing and JWT tokens valid for 30 days
+    </Card>
+    <Card title="Friend Relationships" icon="users" href="/concepts/relationships">
+      Send, accept, and manage friend requests with bidirectional relationship tracking
+    </Card>
+    <Card title="Real-time Messaging" icon="message" href="/concepts/messaging">
+      WebSocket support for instant message delivery with conversation management
+    </Card>
+    <Card title="OpenAPI Documentation" icon="book-open" href="/api/auth/register">
+      Interactive API documentation with Swagger UI for easy testing and exploration
+    </Card>
+  </CardGroup>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <h2 className="text-3xl font-semibold text-gray-900 dark:text-white mb-4">Explore by topic</h2>
+  <p className="text-base text-gray-600 dark:text-gray-400 mb-8">Deep dive into specific areas of the API</p>
+  
+  <CardGroup cols={3}>
+    <Card title="Server Setup" icon="server" href="/server/installation">
+      Install and configure the Spring Boot server
+    </Card>
+    <Card title="JavaFX Client" icon="desktop" href="/client/installation">
+      Set up the desktop client application
+    </Card>
+    <Card title="Architecture" icon="sitemap" href="/architecture">
+      Understand the system design and data models
+    </Card>
+    <Card title="Authentication" icon="key" href="/api/auth/register">
+      User registration, login, and token management
+    </Card>
+    <Card title="Relationships" icon="handshake" href="/api/relationships/list">
+      Friend request and relationship endpoints
+    </Card>
+    <Card title="Error Handling" icon="triangle-exclamation" href="/api/errors">
+      HTTP status codes and error response formats
+    </Card>
+  </CardGroup>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl border border-gray-200 dark:border-[#27272a] bg-gray-50 dark:bg-[#1a1d27] p-8">
+    <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-4">Ready to build?</h2>
+    <p className="text-base text-gray-600 dark:text-gray-400 mb-6">
+      Follow the quickstart guide to get your chat server running in under 5 minutes.
+    </p>
+    <a
+      href="/quickstart"
+      className="inline-block rounded-lg bg-[#2563eb] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1e40af] transition-colors no-underline"
+    >
+      Get started
+    </a>
+  </div>
+</div>

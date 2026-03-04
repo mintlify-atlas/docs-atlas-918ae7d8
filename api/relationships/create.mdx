@@ -1,0 +1,179 @@
+---
+title: 'Create relationship'
+description: 'Send a friend request or accept an incoming friend request'
+api: 'POST /users/@me/relationships/{username}'
+---
+
+Creates a new friend request to another user or accepts an incoming friend request from that user.
+
+## Path parameters
+
+<ParamField path="username" type="string" required>
+  The username of the user to send a friend request to or accept a request from
+</ParamField>
+
+## Authorization
+
+<ParamField header="Authorization" type="string" required>
+  JWT token for authentication. Must be provided in the format: `Bearer <token>`
+</ParamField>
+
+## Response
+
+Returns the created or accepted relationship object with a `201 Created` status code.
+
+<ResponseField name="relationship" type="SafeRelationship">
+  The created or accepted relationship
+  
+  <Expandable title="SafeRelationship">
+    <ResponseField name="requester" type="SafeUser">
+      The user who initiated the friend request
+      
+      <Expandable title="SafeUser">
+        <ResponseField name="id" type="string">
+          Unique identifier of the user
+        </ResponseField>
+        
+        <ResponseField name="username" type="string">
+          Username of the user
+        </ResponseField>
+        
+        <ResponseField name="status" type="integer">
+          Current status of the user (e.g., online, offline)
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="requestee" type="SafeUser">
+      The user who received the friend request
+      
+      <Expandable title="SafeUser">
+        <ResponseField name="id" type="string">
+          Unique identifier of the user
+        </ResponseField>
+        
+        <ResponseField name="username" type="string">
+          Username of the user
+        </ResponseField>
+        
+        <ResponseField name="status" type="integer">
+          Current status of the user (e.g., online, offline)
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="status" type="string">
+      Status of the relationship. Can be:
+      - `PENDING` - Friend request is pending
+      - `ACCEPTED` - Friend request has been accepted
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Error codes
+
+<ResponseField name="400" type="Bad Request">
+  The request is invalid. This can occur for several reasons:
+  
+  **InvalidFriendRequestException**
+  ```json
+  {
+    "message": "User with username \"username\" doesn't exist."
+  }
+  ```
+  The user you're trying to friend doesn't exist.
+  
+  **SelfFriendException**
+  ```json
+  {
+    "message": "You can't friend yourself. Try making friends :)"
+  }
+  ```
+  You attempted to send a friend request to yourself.
+  
+  **ExistingRelationshipException**
+  ```json
+  {
+    "message": "You are already friends with \"username\""
+  }
+  ```
+  An incoming or accepted relationship already exists with this user.
+  
+  **OutgoingRequestAlreadyExistsException**
+  ```json
+  {
+    "message": "You can't create another outgoing request for \"username\""
+  }
+  ```
+  You already have a pending outgoing friend request to this user.
+</ResponseField>
+
+<ResponseField name="401" type="Unauthorized">
+  Authorization token was not provided or is invalid.
+  
+  ```json
+  {
+    "message": "Unauthorized"
+  }
+  ```
+</ResponseField>
+
+## Example request
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "http://localhost:8080/users/@me/relationships/alice" \
+  -H "Authorization: Bearer your-jwt-token"
+```
+
+```javascript JavaScript
+fetch('http://localhost:8080/users/@me/relationships/alice', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer your-jwt-token'
+  }
+})
+  .then(response => response.json())
+  .then(data => console.log(data));
+```
+
+</CodeGroup>
+
+## Example response
+
+### Sending a new friend request
+
+```json
+{
+  "requester": {
+    "id": "123e4567-e89b-12d3-a456-426614174001",
+    "username": "bob",
+    "status": 1
+  },
+  "requestee": {
+    "id": "123e4567-e89b-12d3-a456-426614174000",
+    "username": "alice",
+    "status": 2
+  },
+  "status": "PENDING"
+}
+```
+
+### Accepting an incoming friend request
+
+```json
+{
+  "requester": {
+    "id": "123e4567-e89b-12d3-a456-426614174000",
+    "username": "alice",
+    "status": 2
+  },
+  "requestee": {
+    "id": "123e4567-e89b-12d3-a456-426614174001",
+    "username": "bob",
+    "status": 1
+  },
+  "status": "ACCEPTED"
+}
+```

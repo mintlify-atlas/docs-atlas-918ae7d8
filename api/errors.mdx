@@ -1,0 +1,251 @@
+---
+title: Error handling
+description: Understanding error responses and HTTP status codes in the Chat Server API
+---
+
+## Overview
+
+The Chat Server API returns structured error responses when requests fail. All errors follow a consistent format using the `ErrorResponse` DTO structure.
+
+## Error response structure
+
+<ResponseField name="message" type="string" required>
+  A human-readable error message describing what went wrong
+</ResponseField>
+
+### Example error response
+
+```json
+{
+  "message": "User with name 'john_doe' already exists."
+}
+```
+
+## HTTP status codes
+
+The API uses the following HTTP status codes to indicate the type of error:
+
+### 400 Bad Request
+
+Returned when the request is malformed or contains invalid data. Common causes include:
+
+- Invalid username or password format
+- Username or password validation failures
+- Attempting to perform an invalid relationship operation
+- Relationship does not exist
+
+### 401 Unauthorized
+
+Returned when authentication fails or is required but not provided:
+
+- Authorization token was not provided
+- Authorization token is invalid or expired
+- Password confirmation incorrect (for sensitive operations like account deletion)
+
+### 404 Not Found
+
+Returned when a requested resource does not exist.
+
+### 409 Conflict
+
+Returned when the request conflicts with the current state of the server:
+
+- Username already exists during registration
+
+## Exception types
+
+The following exception types are handled by the API, organized by controller:
+
+### User exceptions
+
+<AccordionGroup>
+  <Accordion title="UserAlreadyExistsException" icon="user-xmark">
+    **Status Code:** 409 Conflict
+    
+    **Thrown when:** A user attempts to register with a username that already exists
+    
+    **Example message:**
+    ```json
+    {
+      "message": "User with name 'john_doe' already exists."
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="PasswordTooShortException" icon="key">
+    **Status Code:** 400 Bad Request
+    
+    **Thrown when:** A password is shorter than the minimum required length (6 characters)
+    
+    **Example message:**
+    ```json
+    {
+      "message": "Password must be longer than 6 characters."
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="UsernameTooShortException" icon="text-size">
+    **Status Code:** 400 Bad Request
+    
+    **Thrown when:** A username is shorter than the minimum required length (2 characters)
+    
+    **Example message:**
+    ```json
+    {
+      "message": "Username 'a' must be longer than 2 characters."
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="UsernameTooLongException" icon="text-size">
+    **Status Code:** 400 Bad Request
+    
+    **Thrown when:** A username exceeds the maximum allowed length (8 characters)
+    
+    **Example message:**
+    ```json
+    {
+      "message": "Username 'verylongusername' must be longer than 8 characters."
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="UsernameOrPasswordIncorrectException" icon="circle-exclamation">
+    **Status Code:** 400 Bad Request
+    
+    **Thrown when:** Login credentials are incorrect
+    
+    **Example message:**
+    ```json
+    {
+      "message": "Username or password is incorrect."
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="UnauthorizedException" icon="lock">
+    **Status Code:** 401 Unauthorized
+    
+    **Thrown when:** A user attempts to access a protected resource without valid authentication
+    
+    **Example message:**
+    ```json
+    {
+      "message": "You are not authorized to access this resource at this time."
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="PasswordIncorrectForUserDeletionException" icon="trash">
+    **Status Code:** 401 Unauthorized
+    
+    **Thrown when:** Password confirmation fails during account deletion
+    
+    **Example message:**
+    ```json
+    {
+      "message": "Password incorrect."
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Relationship exceptions
+
+<AccordionGroup>
+  <Accordion title="InvalidFriendRequestException" icon="user-slash">
+    **Status Code:** 400 Bad Request
+    
+    **Thrown when:** Attempting to send a friend request to a user that doesn't exist
+    
+    **Example message:**
+    ```json
+    {
+      "message": "User with username \"nonexistent_user\" doesn't exist."
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="SelfFriendException" icon="user">
+    **Status Code:** 400 Bad Request
+    
+    **Thrown when:** Attempting to send a friend request to yourself
+    
+    **Example message:**
+    ```json
+    {
+      "message": "You can't friend yourself. Try making friends :)"
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="ExistingRelationshipException" icon="users">
+    **Status Code:** 400 Bad Request
+    
+    **Thrown when:** Attempting to create a relationship with a user you're already friends with
+    
+    **Example message:**
+    ```json
+    {
+      "message": "You are already friends with \"jane_doe\""
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="OutgoingRequestAlreadyExistsException" icon="paper-plane">
+    **Status Code:** 400 Bad Request
+    
+    **Thrown when:** Attempting to send another friend request when one is already pending
+    
+    **Example message:**
+    ```json
+    {
+      "message": "You can't create another outgoing request for \"jane_doe\""
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="RelationshipDoesNotExistException" icon="user-minus">
+    **Status Code:** 400 Bad Request
+    
+    **Thrown when:** Attempting to delete or modify a relationship that doesn't exist
+    
+    **Example message:**
+    ```json
+    {
+      "message": "You do not currently have an outgoing, incoming, or active relationship with \"jane_doe\""
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Authentication exceptions
+
+<Accordion title="AuthenticationException" icon="shield-halved">
+  **Status Code:** Varies
+  
+  **Thrown when:** Spring Security authentication fails
+  
+  **Handled by:** `GlobalExceptionController` (UserController.java:167-171, UserController.java:179-183, RelationshipController.java:168-172, etc.)
+  
+  This is a generic Spring Security exception that covers various authentication failures. Specific error messages depend on the type of authentication failure.
+</Accordion>
+
+## Error handling locations
+
+Error handlers are implemented in the following controller files:
+
+- **GlobalExceptionController.java** - Handles global `AuthenticationException` from Spring Security
+- **UserController.java** - Handles user-related exceptions (registration, login, account management)
+- **RelationshipController.java** - Handles relationship-related exceptions (friend requests, relationship management)
+
+## Best practices
+
+When handling errors in your client application:
+
+1. Always check the HTTP status code first to determine the type of error
+2. Display the `message` field to users for human-readable error information
+3. Implement appropriate retry logic for 5xx errors (server errors)
+4. For 401 errors, redirect users to login or refresh authentication tokens
+5. For 400 errors, validate user input on the client side to prevent unnecessary API calls

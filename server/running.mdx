@@ -1,0 +1,332 @@
+---
+title: Running the server
+description: Start the Chat Server API, verify it's running, and troubleshoot common issues
+---
+
+## Start the server
+
+The Chat Server API can be started using the Gradle wrapper or by running the compiled JAR directly.
+
+### Using Gradle (recommended for development)
+
+<CodeGroup>
+  ```bash Linux/macOS
+  ./gradlew bootRun
+  ```
+
+  ```bash Windows
+  gradlew.bat bootRun
+  ```
+</CodeGroup>
+
+This command will:
+- Compile the application if needed
+- Start the Spring Boot application
+- Enable hot reload with DevTools
+- Display startup logs in the console
+
+### Using the JAR file (recommended for production)
+
+After building the project, run the compiled JAR:
+
+```bash
+java -jar build/libs/server-0.0.1-SNAPSHOT.jar
+```
+
+### With custom environment variables
+
+<CodeGroup>
+  ```bash Linux/macOS
+  export JWT_SECRET="your-secure-base64-secret"
+  ./gradlew bootRun
+  ```
+
+  ```bash Windows (PowerShell)
+  $env:JWT_SECRET="your-secure-base64-secret"
+  gradlew.bat bootRun
+  ```
+
+  ```bash JAR with inline variables
+  JWT_SECRET="your-secure-base64-secret" java -jar build/libs/server-0.0.1-SNAPSHOT.jar
+  ```
+</CodeGroup>
+
+## Verify the server is running
+
+<Steps>
+  <Step title="Check the startup logs">
+    When the server starts successfully, you should see output similar to:
+
+    ```
+    Started APIServerApplication in X.XXX seconds
+    ```
+
+    The application name is defined in `application.properties:1` as "server".
+  </Step>
+
+  <Step title="Check the default port">
+    By default, Spring Boot applications run on port `8080`. Look for this line in the logs:
+
+    ```
+    Tomcat started on port 8080 (http)
+    ```
+  </Step>
+
+  <Step title="Test the health endpoint">
+    The server includes Spring Boot Actuator (`build.gradle.kts:35`). Test the health endpoint:
+
+    ```bash
+    curl http://localhost:8080/actuator/health
+    ```
+
+    Expected response:
+    ```json
+    {"status":"UP"}
+    ```
+  </Step>
+
+  <Step title="Verify database creation">
+    Check that the SQLite database file was created:
+
+    ```bash
+    ls -la main.db
+    ```
+
+    The file should exist in the directory where you started the server.
+  </Step>
+</Steps>
+
+## Access Swagger UI
+
+The server includes SpringDoc OpenAPI documentation (`build.gradle.kts:53-54`) with an interactive Swagger UI.
+
+<Note>
+  The API documentation is configured in `APIServerApplication.java:22-27` with the title "Chat Server API" and version from `Configuration.SERVER_VERSION`.
+</Note>
+
+### Open Swagger UI
+
+Navigate to the following URL in your web browser:
+
+```
+http://localhost:8080/swagger-ui.html
+```
+
+Or use the alternative path:
+
+```
+http://localhost:8080/swagger-ui/index.html
+```
+
+### Features available in Swagger UI
+
+- **Interactive API documentation**: View all available endpoints
+- **Request/response schemas**: See data models and validation rules
+- **Try it out**: Execute API requests directly from the browser
+- **Authentication**: Test endpoints with JWT tokens
+
+### View OpenAPI specification
+
+Access the raw OpenAPI JSON specification:
+
+```
+http://localhost:8080/v3/api-docs
+```
+
+## Stopping the server
+
+<CodeGroup>
+  ```bash Ctrl+C (recommended)
+  # Press Ctrl+C in the terminal where the server is running
+  ```
+
+  ```bash Find and kill process
+  # Find the process
+  lsof -i :8080
+  
+  # Kill by PID
+  kill <PID>
+  ```
+</CodeGroup>
+
+## Troubleshooting
+
+### Port already in use
+
+If you see an error like:
+
+```
+Web server failed to start. Port 8080 was already in use.
+```
+
+**Solutions:**
+
+1. **Change the port**: Create `application.properties` override or use command line:
+   ```bash
+   ./gradlew bootRun --args='--server.port=8081'
+   ```
+
+2. **Kill the existing process**:
+   ```bash
+   # Linux/macOS
+   lsof -ti:8080 | xargs kill -9
+   
+   # Windows
+   netstat -ano | findstr :8080
+   taskkill /PID <PID> /F
+   ```
+
+### Database locked error
+
+If you see:
+
+```
+SQLite database is locked
+```
+
+**Solutions:**
+
+1. **Check for multiple server instances**: Ensure only one server process is accessing the database
+2. **Remove lock files**: Delete `main.db-shm` and `main.db-wal` files (only when server is stopped)
+3. **Verify WAL mode**: The server configures WAL mode automatically via `connection-init-sql` in `application.properties:8-12`
+
+### JWT authentication errors
+
+If authentication fails with token errors:
+
+```
+JWT signature does not match
+```
+
+**Solutions:**
+
+1. **Verify JWT_SECRET**: Ensure the environment variable is set correctly and is Base64-encoded
+   ```bash
+   echo $JWT_SECRET  # Linux/macOS
+   echo %JWT_SECRET%  # Windows CMD
+   ```
+
+2. **Check token expiration**: Tokens expire after 30 days (`Configuration.java:15`). Generate a new token by logging in again.
+
+3. **Use the default secret**: For development only, the server falls back to a default secret if `JWT_SECRET` is not set
+
+### Out of memory errors
+
+If the server crashes with:
+
+```
+java.lang.OutOfMemoryError: Java heap space
+```
+
+**Solutions:**
+
+1. **Increase heap size**:
+   ```bash
+   # Using Gradle
+   ./gradlew bootRun --args='-Xmx512m'
+   
+   # Using JAR
+   java -Xmx512m -jar build/libs/server-0.0.1-SNAPSHOT.jar
+   ```
+
+2. **Adjust SQLite cache**: Reduce the cache size in `application.properties` from `-10000` to `-5000` (5MB)
+
+### Connection refused errors
+
+If external clients can't connect:
+
+```
+Connection refused: localhost:8080
+```
+
+**Solutions:**
+
+1. **Bind to all interfaces**: Add to `application.properties`:
+   ```properties
+   server.address=0.0.0.0
+   ```
+
+2. **Check firewall settings**: Ensure port 8080 is allowed through your firewall
+
+3. **Verify server is running**: Check the process is active:
+   ```bash
+   # Linux/macOS
+   ps aux | grep APIServerApplication
+   
+   # Windows
+   tasklist | findstr java
+   ```
+
+### Schema validation errors
+
+If you see Hibernate validation errors:
+
+```
+Schema-validation: missing table
+```
+
+**Solutions:**
+
+1. **Delete the database**: Remove `main.db` and restart (development only)
+   ```bash
+   rm main.db main.db-shm main.db-wal
+   ./gradlew bootRun
+   ```
+
+2. **Change DDL mode**: In `application.properties`, temporarily use `create` instead of `update`:
+   ```properties
+   spring.jpa.hibernate.ddl-auto=create
+   ```
+   
+   <Warning>
+     Using `create` will drop all existing tables and data. Only use in development.
+   </Warning>
+
+## Enable debug logging
+
+For detailed troubleshooting, enable debug logs:
+
+<CodeGroup>
+  ```bash Command line
+  ./gradlew bootRun --args='--logging.level.org.uwgb.compsci330=DEBUG'
+  ```
+
+  ```properties application.properties
+  logging.level.org.uwgb.compsci330=DEBUG
+  logging.level.org.springframework.security=DEBUG
+  logging.level.org.hibernate.SQL=DEBUG
+  ```
+</CodeGroup>
+
+## Production deployment
+
+For production deployments:
+
+<Steps>
+  <Step title="Set secure environment variables">
+    ```bash
+    export JWT_SECRET=$(openssl rand -base64 64)
+    ```
+  </Step>
+
+  <Step title="Build production JAR">
+    ```bash
+    ./gradlew clean build -x test
+    ```
+  </Step>
+
+  <Step title="Use production database path">
+    Configure absolute path in `application.properties`:
+    ```properties
+    spring.datasource.url=jdbc:sqlite:/var/lib/chatserver/production.db
+    ```
+  </Step>
+
+  <Step title="Run as a service">
+    Consider using systemd (Linux) or similar service managers to run the server as a background service.
+  </Step>
+</Steps>
+
+<Tip>
+  Monitor the server using the Actuator endpoints at `/actuator/metrics` and `/actuator/info`.
+</Tip>

@@ -1,0 +1,352 @@
+---
+title: Messaging
+description: Explore the conversation model, participant management, and real-time messaging architecture
+---
+
+The Chat Server API includes a messaging system built around conversations with multiple participants. While the core entities are defined, the full implementation including WebSocket support is still in development.
+
+## Conversation entity
+
+Conversations represent message threads between users. The entity structure is currently defined but not fully implemented:
+
+```java Conversation.java
+//@Getter
+//@Setter
+//@Entity
+//@Table
+//public class Conversation {
+//    //TODO [Reverse Engineering] generate columns from DB
+//}
+```
+
+<Warning>
+The `Conversation` entity is currently commented out and marked for reverse engineering from the database schema. This indicates the messaging feature is planned but not yet available in the API.
+</Warning>
+
+### Expected structure
+
+Based on common patterns and the existing `ConversationParticipant` entity, a conversation will likely include:
+
+<CardGroup cols={2}>
+  <Card title="Unique identifier" icon="key">
+    UUID primary key for each conversation
+  </Card>
+  <Card title="Participants list" icon="users">
+    One-to-many relationship with ConversationParticipant
+  </Card>
+  <Card title="Messages" icon="messages">
+    Collection of messages in the conversation
+  </Card>
+  <Card title="Metadata" icon="clock">
+    Creation timestamp, last message time, etc.
+  </Card>
+</CardGroup>
+
+## ConversationParticipant entity
+
+The participant entity links users to conversations with a unique constraint preventing duplicate memberships:
+
+```java ConversationParticipant.java
+//@Entity
+//@Table(name = "conversation_participants", 
+//       uniqueConstraints = @UniqueConstraint(columnNames = {"conversation_id", "user_id"}))
+//public class ConversationParticipant {
+//    @Id
+//    @GeneratedValue(strategy = GenerationType.UUID)
+//    private String id;
+//
+//    @ManyToOne
+//    @JoinColumn(name = "conversation_id", nullable = false)
+//    private Conversation conversation;
+//}
+```
+
+### Participant model features
+
+<Tabs>
+  <Tab title="Unique constraint">
+    The `@UniqueConstraint` on `conversation_id` and `user_id` ensures:
+    
+    - Each user can only be added to a conversation once
+    - No duplicate participant records
+    - Database-level integrity enforcement
+    
+    ```java
+    @UniqueConstraint(columnNames = {"conversation_id", "user_id"})
+    ```
+  </Tab>
+  
+  <Tab title="Many-to-one relationship">
+    Each participant belongs to exactly one conversation:
+    
+    ```java
+    @ManyToOne
+    @JoinColumn(name = "conversation_id", nullable = false)
+    private Conversation conversation;
+    ```
+    
+    This allows:
+    - Multiple participants per conversation
+    - Group messaging support
+    - Direct messages (2 participants)
+  </Tab>
+  
+  <Tab title="UUID identifier">
+    Each participant relationship has its own UUID:
+    
+    ```java
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
+    ```
+    
+    Benefits:
+    - Stable identifier independent of conversation/user changes
+    - Enables tracking participant-specific metadata
+  </Tab>
+</Tabs>
+
+<Info>
+While the entity is defined, it's currently commented out pending full implementation. The structure suggests support for both direct messages and group conversations.
+</Info>
+
+## WebSocket support for real-time messaging
+
+Real-time messaging will be implemented using WebSocket connections. While not yet active in the codebase, this is a planned feature for instant message delivery.
+
+### Expected WebSocket architecture
+
+<Steps>
+  <Step title="Establish connection">
+    Client connects to WebSocket endpoint with JWT token authentication:
+    
+    ```javascript
+    const ws = new WebSocket('wss://api.example.com/ws');
+    ws.send(JSON.stringify({
+      type: 'auth',
+      token: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+    }));
+    ```
+  </Step>
+  
+  <Step title="Subscribe to conversations">
+    After authentication, subscribe to specific conversation channels:
+    
+    ```javascript
+    ws.send(JSON.stringify({
+      type: 'subscribe',
+      conversationId: 'uuid-of-conversation'
+    }));
+    ```
+  </Step>
+  
+  <Step title="Send messages">
+    Send messages through the WebSocket connection:
+    
+    ```javascript
+    ws.send(JSON.stringify({
+      type: 'message',
+      conversationId: 'uuid-of-conversation',
+      content: 'Hello, world!'
+    }));
+    ```
+  </Step>
+  
+  <Step title="Receive messages">
+    Listen for incoming messages from other participants:
+    
+    ```javascript
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === 'message') {
+        console.log(`New message: ${data.content}`);
+      }
+    };
+    ```
+  </Step>
+</Steps>
+
+### WebSocket message types
+
+The messaging system will likely support these message types:
+
+<Accordion title="Authentication messages">
+  Initial handshake to verify JWT token and establish user identity:
+  
+  ```json
+  {
+    "type": "auth",
+    "token": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  }
+  ```
+  
+  Response:
+  ```json
+  {
+    "type": "auth_success",
+    "userId": "uuid-of-user"
+  }
+  ```
+</Accordion>
+
+<Accordion title="Chat messages">
+  Text messages sent between participants:
+  
+  ```json
+  {
+    "type": "message",
+    "conversationId": "uuid",
+    "content": "Message text",
+    "timestamp": "2026-03-04T12:00:00Z"
+  }
+  ```
+</Accordion>
+
+<Accordion title="Typing indicators">
+  Real-time notifications when users are typing:
+  
+  ```json
+  {
+    "type": "typing",
+    "conversationId": "uuid",
+    "userId": "uuid",
+    "isTyping": true
+  }
+  ```
+</Accordion>
+
+<Accordion title="Read receipts">
+  Track when messages are read by participants:
+  
+  ```json
+  {
+    "type": "read",
+    "conversationId": "uuid",
+    "messageId": "uuid",
+    "userId": "uuid"
+  }
+  ```
+</Accordion>
+
+## Relationship to friendships
+
+Messaging will integrate with the relationship system to ensure users can only message their friends.
+
+### Access control
+
+Before allowing users to create conversations or send messages, the API will verify:
+
+```java
+// Verify users have an ACCEPTED relationship
+Relationship relationship = relationshipRepository
+    .findRelationshipByUserAndOtherUser(userId, otherUserId)
+    .orElseThrow(() -> new UnauthorizedException());
+
+if (relationship.getStatus() != RelationshipStatus.ACCEPTED) {
+    throw new UnauthorizedException("Can only message friends");
+}
+```
+
+<Note>
+Only users with an `ACCEPTED` relationship status can start conversations or send messages to each other. See the [Relationships](/concepts/relationships) documentation for details on friend requests.
+</Note>
+
+### Message permissions
+
+<Tabs>
+  <Tab title="Direct messages">
+    **Requirements:**
+    - Both users must have `RelationshipStatus.ACCEPTED`
+    - Either user can initiate the conversation
+    - Both users have equal send/receive permissions
+    
+    ```java
+    // Create conversation between friends
+    Conversation directMessage = new Conversation();
+    directMessage.addParticipant(user1);
+    directMessage.addParticipant(user2);
+    ```
+  </Tab>
+  
+  <Tab title="Group messages">
+    **Requirements:**
+    - All participants must be mutual friends
+    - Creator can add any of their friends
+    - New participants must be friends with creator
+    
+    ```java
+    // Validate all participants are friends
+    for (User participant : participants) {
+        Relationship rel = findRelationship(creator, participant);
+        if (rel.getStatus() != RelationshipStatus.ACCEPTED) {
+            throw new UnauthorizedException();
+        }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Message persistence
+
+While WebSocket provides real-time delivery, messages will also be persisted to the database for:
+
+- Message history retrieval
+- Offline message delivery
+- Search functionality
+- Compliance and moderation
+
+### Expected Message entity
+
+```java
+@Entity(name = "messages")
+public class Message {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private String id;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "conversation_id", nullable = false)
+    private Conversation conversation;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sender_id", nullable = false)
+    private User sender;
+    
+    @Column(nullable = false, length = 2000)
+    private String content;
+    
+    @Column(nullable = false)
+    private LocalDateTime sentAt;
+    
+    @Column
+    private LocalDateTime editedAt;
+    
+    @Column(nullable = false)
+    private boolean deleted = false;
+}
+```
+
+## Current implementation status
+
+<Warning>
+The messaging system is currently **not implemented**. The entity classes are defined but commented out, indicating they are planned for a future release.
+</Warning>
+
+### What's available now
+
+- Entity structure definitions (commented out)
+- Database constraints for participants
+- Relationship system for access control
+
+### What's coming
+
+- Active Conversation and ConversationParticipant entities
+- Message entity for storing chat history
+- WebSocket endpoint for real-time messaging
+- REST endpoints for conversation management
+- Message pagination and search
+- Read receipts and typing indicators
+
+<Info>
+Check the repository's issue tracker or roadmap for updates on messaging feature development. The authentication and relationship systems are already complete and ready to support messaging once implemented.
+</Info>

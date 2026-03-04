@@ -1,0 +1,72 @@
+---
+title: Get current user
+description: Get information about the currently authenticated user
+---
+
+## Endpoint
+
+```
+GET /users/@me
+```
+
+Retrieve information about the currently authenticated user using a valid JWT token.
+
+## Headers
+
+<ParamField header="Authorization" type="string" required>
+  JWT token obtained from login or registration. Pass the token directly as the header value.
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  Unique identifier for the user.
+</ResponseField>
+
+<ResponseField name="username" type="string">
+  Username of the user.
+</ResponseField>
+
+<ResponseField name="status" type="integer">
+  Current status of the user.
+</ResponseField>
+
+## Error codes
+
+<ResponseField name="401 Unauthorized">
+  Authorization token was not provided or is invalid.
+  
+  **Exception:** `UnauthorizedException`
+  
+  This error occurs when:
+  - The `Authorization` header is missing
+  - The JWT token is invalid or expired
+  - The JWT token does not correspond to an existing user
+</ResponseField>
+
+## Example request
+
+```bash
+curl -X GET https://api.example.com/users/@me \
+  -H "Authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+```
+
+## Example response
+
+### Success (200)
+
+```json
+{
+  "id": "123e4567-e89b-12d3-a456-426614174000",
+  "username": "johndoe",
+  "status": 1
+}
+```
+
+### Error (401 Unauthorized)
+
+```json
+{
+  "message": "Unauthorized"
+}
+```
