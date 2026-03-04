@@ -1,0 +1,95 @@
+{
+  "projectType": "api-service",
+  "projectName": "Chat Server API",
+  "projectDescription": "A real-time chat application with REST API backend and JavaFX desktop client featuring JWT authentication, user relationships, and WebSocket messaging.",
+  "theme": "aspen",
+  "primaryColor": "#2563eb",
+  "lightColor": "#3b82f6",
+  "darkColor": "#1e40af",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Server Setup",
+            "pages": [
+              "server/installation",
+              "server/configuration",
+              "server/running"
+            ]
+          },
+          {
+            "group": "Client Setup",
+            "pages": [
+              "client/installation",
+              "client/usage"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/authentication",
+              "concepts/relationships",
+              "concepts/messaging"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/auth/register",
+              "api/auth/login",
+              "api/auth/get-me",
+              "api/auth/delete-account"
+            ]
+          },
+          {
+            "group": "Relationships",
+            "pages": [
+              "api/relationships/list",
+              "api/relationships/create",
+              "api/relationships/delete"
+            ]
+          },
+          {
+            "group": "Error Handling",
+            "pages": [
+              "api/errors"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "JWT-based authentication with BCrypt password hashing",
+    "User relationship management (friend requests and connections)",
+    "RESTful API with OpenAPI/Swagger documentation",
+    "WebSocket support for real-time messaging",
+    "JavaFX desktop client application",
+    "Spring Boot backend with JPA/Hibernate ORM",
+    "SQLite database with H2 support"
+  ],
+  "publicApiSurface": [
+    "POST /users/register - Register new user account",
+    "POST /users/login - Authenticate and receive JWT token",
+    "GET /users/@me - Get current user information",
+    "DELETE /users/@me - Delete current user account",
+    "GET /users/@me/relationships - List all relationships",
+    "POST /users/@me/relationships/{username} - Create or accept friend request",
+    "DELETE /users/@me/relationships/{userId} - Delete or reject relationship"
+  ]
+}
